@@ -60,9 +60,9 @@ protected:
 
     void spawnFlake(Snowflake& f, bool randomY = false) {
         auto win = CCDirector::sharedDirector()->getWinSize();
-        f.pos = {randF(0.0f, win.width), randomY ? randF(0.0f, win.height) : win.height + randF(5.0f, 40.0f)};
+        f.pos = CCPoint(randF(0.0f, win.width), randomY ? randF(0.0f, win.height) : win.height + randF(5.0f, 40.0f));
         f.baseRadius = randF(2.0f, 3.8f);
-        f.vel = {randF(-8.0f, 8.0f), -randF(35.0f, 80.0f)};
+        f.vel = CCPoint(randF(-8.0f, 8.0f), -randF(35.0f, 80.0f));
         f.phase = randF(0.0f, 6.28f);
         f.opacity = randF(0.65f, 0.95f);
         f.landed = false;
@@ -109,13 +109,13 @@ protected:
             clipRect = CCRect(r.getMinX() + 8.0f, r.getMinY() + 12.0f, r.size.width - 16.0f, r.size.height - 32.0f);
             hasClip = true;
         }
-if (!isGameNode) {
+        if (!isGameNode) {
             if (auto btn = typeinfo_cast<CCMenuItem*>(node)) {
                 if (btn->isEnabled() && !typeinfo_cast<CCMenuItemLabel*>(btn)) {
                     CCRect r = getWorldRect(btn);
                     float w = r.size.width, h = r.size.height;
                     if (w > 12.0f && h > 12.0f && w < 250.0f && h < 250.0f) {
-                        CCPoint mid = {r.getMidX(), r.getMidY()};
+                        CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
                         if (!hasClip || clipRect.containsPoint(mid)) {
                             ButtonCollider col{r};
                             if (w / h >= 0.85f && w / h <= 1.15f && !isSquareCheckbox(btn)) {
@@ -130,7 +130,7 @@ if (!isGameNode) {
             } else if (auto lbl = typeinfo_cast<CCLabelBMFont*>(node)) {
                 CCRect r = getWorldRect(lbl);
                 if (r.size.width > 35.0f && r.size.height >= 14.0f && r.size.height < 60.0f) {
-                    CCPoint mid = {r.getMidX(), r.getMidY()};
+                    CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
                     if (!hasClip || clipRect.containsPoint(mid)) {
                         float topTrim = r.size.height * 0.22f;
                         CCRect textBox(r.getMinX() + 2.0f, r.getMinY(), r.size.width - 4.0f, r.size.height - topTrim);
