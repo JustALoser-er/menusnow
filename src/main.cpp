@@ -130,9 +130,12 @@ protected:
                         CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
                         if (!hasClip || clipRect.containsPoint(mid)) {
                             float ratio = w / h;
-                            if (ratio >= 0.85f && ratio <= 1.15f && w > 82.0f && !isSquareCheckbox(btn)) {
-                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.34f, r.getMinY(), w * 0.32f, h * 0.84f), false, CCPointZero, 0.0f});
-                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.16f, r.getMinY(), w * 0.68f, h * 0.68f), false, CCPointZero, 0.0f});
+                            if (ratio >= 0.85f && ratio <= 1.15f && w > 105.0f && !isSquareCheckbox(btn)) {
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.34f, r.getMinY(), w * 0.32f, h * 0.96f), false, CCPointZero, 0.0f});
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.14f, r.getMinY(), w * 0.72f, h * 0.83f), false, CCPointZero, 0.0f});
+                            } else if (ratio >= 0.85f && ratio <= 1.15f && w > 75.0f && !isSquareCheckbox(btn)) {
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.35f, r.getMinY(), w * 0.30f, h * 0.86f), false, CCPointZero, 0.0f});
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.18f, r.getMinY(), w * 0.64f, h * 0.73f), false, CCPointZero, 0.0f});
                             } else {
                                 ButtonCollider col{r};
                                 if (ratio >= 0.85f && ratio <= 1.15f && !isSquareCheckbox(btn)) {
@@ -255,9 +258,9 @@ protected:
                             break;
                         }
                     } else if (!col.isCircle) {
-                        float top = col.box.getMaxY() - 1.0f;
-                        if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && prevY >= top && f.pos.y <= top) {
-                            f.pos.y = top + r * 0.35f;
+                        float top = col.box.getMaxY();
+                        if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && (prevY + 3.0f) >= top && f.pos.y <= top) {
+                            f.pos.y = top + r * 0.45f;
                             f.landed = true;
                             f.lifeTimer = randF(2.0f, 4.5f);
                             break;
@@ -284,8 +287,8 @@ protected:
                             }
                         }
                     } else {
-                        float top = col.box.getMaxY() - 1.0f;
-                        if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && std::abs(f.pos.y - (top + r * 0.35f)) < 4.5f) {
+                        float top = col.box.getMaxY();
+                        if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && std::abs(f.pos.y - (top + r * 0.45f)) < 4.5f) {
                             f.pos.x += f.vel.x * 0.25f * dt;
                             ok = true;
                             break;
