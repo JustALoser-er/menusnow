@@ -89,6 +89,17 @@ protected:
         return btn->getParent() && btn->getParent()->getParent() && typeinfo_cast<LevelCell*>(btn->getParent()->getParent());
     }
 
+    bool containsTextLabel(CCNode* node) {
+        if (!node) return false;
+        if (typeinfo_cast<CCLabelBMFont*>(node) || typeinfo_cast<CCLabelTTF*>(node)) return true;
+        if (auto ch = node->getChildren()) {
+            for (unsigned int i = 0; i < ch->count(); ++i) {
+                if (containsTextLabel(static_cast<CCNode*>(ch->objectAtIndex(i)))) return true;
+            }
+        }
+        return false;
+    }
+
     CCRect getWorldRect(CCNode* node) {
         CCSize s = node->getContentSize();
         CCPoint bl = node->convertToWorldSpace(CCPointZero);
@@ -112,7 +123,7 @@ protected:
 
         if (!isGameNode) {
             if (auto btn = typeinfo_cast<CCMenuItem*>(node)) {
-                if (btn->isEnabled() && !typeinfo_cast<CCMenuItemLabel*>(btn)) {
+                if (btn->isEnabled() && !typeinfo_cast<CCMenuItemLabel*>(btn) && !containsTextLabel(btn)) {
                     CCRect r = getWorldRect(btn);
                     float w = r.size.width, h = r.size.height;
                     if (w > 12.0f && h > 12.0f && w < 250.0f && h < 250.0f) {
@@ -120,14 +131,14 @@ protected:
                         if (!hasClip || clipRect.containsPoint(mid)) {
                             float ratio = w / h;
                             if (ratio >= 0.85f && ratio <= 1.15f && w > 82.0f && !isSquareCheckbox(btn)) {
-                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.30f, r.getMinY(), w * 0.40f, h * 0.96f), false, CCPointZero, 0.0f});
-                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.12f, r.getMinY(), w * 0.76f, h * 0.80f), false, CCPointZero, 0.0f});
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.34f, r.getMinY(), w * 0.32f, h * 0.84f), false, CCPointZero, 0.0f});
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.16f, r.getMinY(), w * 0.68f, h * 0.68f), false, CCPointZero, 0.0f});
                             } else {
                                 ButtonCollider col{r};
                                 if (ratio >= 0.85f && ratio <= 1.15f && !isSquareCheckbox(btn)) {
                                     col.isCircle = true;
                                     col.center = mid;
-                                    col.radius = std::min(w, h) * 0.46f;
+                                    col.radius = std::min(w, h) * 0.45f;
                                 }
                                 m_colliders.push_back(col);
                             }
@@ -136,16 +147,17 @@ protected:
                 }
             } else if (auto lbl = typeinfo_cast<CCLabelBMFont*>(node)) {
                 CCRect r = getWorldRect(lbl);
-                if (r.size.height >= 18.0f && r.size.height < 65.0f) {
+                if (r.size.height >= 13.0f && r.size.height < 65.0f) {
+                    float heightFactor = (r.size.height >= 22.0f) ? 0.90f : 0.72f;
                     if (auto chars = lbl->getChildren()) {
                         for (unsigned int i = 0; i < chars->count(); ++i) {
                             auto chSpr = typeinfo_cast<CCSprite*>(chars->objectAtIndex(i));
                             if (!chSpr || !chSpr->isVisible()) continue;
                             CCRect cr = getWorldRect(chSpr);
-                            if (cr.size.width > 3.0f && cr.size.height > 8.0f) {
+                            if (cr.size.width > 3.0f && cr.size.height > 7.0f) {
                                 CCPoint mid = CCPoint(cr.getMidX(), cr.getMidY());
                                 if (!hasClip || clipRect.containsPoint(mid)) {
-                                    CCRect charBox(cr.getMinX(), cr.getMinY(), cr.size.width, cr.size.height * 0.92f);
+                                    CCRect charBox(cr.getMinX() + 0.5f, cr.getMinY(), cr.size.width - 1.0f, cr.size.height * heightFactor);
                                     m_colliders.push_back(ButtonCollider{charBox, false, CCPointZero, 0.0f});
                                 }
                             }
@@ -159,25 +171,25 @@ protected:
                     r.size.height > 25.0f && r.size.height < 85.0f &&
                     r.getMidY() > win.height * 0.70f && std::abs(r.getMidX() - win.width * 0.5f) < 40.0f) {
                     static const float letters[12][2] = {
-                        {0.008f, 0.062f}, // G
-                        {0.078f, 0.056f}, // E
-                        {0.142f, 0.064f}, // O
-                        {0.214f, 0.074f}, // M
-                        {0.296f, 0.056f}, // E
-                        {0.360f, 0.062f}, // T
-                        {0.430f, 0.064f}, // R
-                        {0.502f, 0.064f}, // Y
-                        {0.662f, 0.066f}, // D
-                        {0.736f, 0.066f}, // A
-                        {0.810f, 0.064f}, // S
-                        {0.882f, 0.066f}  // H
+                        {0.006f, 0.058f}, // G
+                        {0.072f, 0.052f}, // E
+                        {0.132f, 0.060f}, // O
+                        {0.200f, 0.070f}, // M
+                        {0.278f, 0.052f}, // E
+                        {0.338f, 0.058f}, // T
+                        {0.404f, 0.060f}, // R
+                        {0.472f, 0.060f}, // Y
+                        {0.695f, 0.064f}, // D
+                        {0.768f, 0.064f}, // A
+                        {0.842f, 0.062f}, // S
+                        {0.912f, 0.066f}  // H
                     };
                     for (const auto& l : letters) {
                         CCRect letterBox(
                             r.getMinX() + r.size.width * l[0],
                             r.getMinY(),
                             r.size.width * l[1],
-                            r.size.height * 0.92f
+                            r.size.height * 0.88f
                         );
                         m_colliders.push_back(ButtonCollider{letterBox, false, CCPointZero, 0.0f});
                     }
