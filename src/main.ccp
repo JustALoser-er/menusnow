@@ -1,5 +1,5 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/CCDirector.hpp>
+#include <Geode/modify/MenuLayer.hpp>
 #include <vector>
 #include <random>
 #include <cmath>
@@ -49,11 +49,11 @@ protected:
         auto winSize = CCDirector::sharedDirector()->getWinSize();
         f.pos.x = randFloat(0.0f, winSize.width);
         f.pos.y = randomY ? randFloat(0.0f, winSize.height) : winSize.height + randFloat(5.0f, 40.0f);
-        f.baseRadius = randFloat(1.8f, 3.6f);
+        f.baseRadius = randFloat(2.0f, 3.8f);
         f.vel.y = -randFloat(35.0f, 85.0f);
         f.vel.x = randFloat(-10.0f, 10.0f);
         f.phase = randFloat(0.0f, 6.28f);
-        f.opacity = randFloat(0.55f, 0.95f);
+        f.opacity = randFloat(0.6f, 0.95f);
         f.landed = false;
         f.lifeTimer = 0.0f;
     }
@@ -226,13 +226,17 @@ public:
     }
 };
 
-class $modify(SnowDirector, CCDirector) {
-    void willSwitchToScene(CCScene* scene) {
-        CCDirector::willSwitchToScene(scene);
-        if (scene && !scene->getChildByID("vibecode-snow-layer"_spr)) {
+class $modify(SnowMenuLayer, MenuLayer) {
+    bool init() {
+        if (!MenuLayer::init()) return false;
+
+        auto overlay = OverlayManager::get();
+        if (overlay && !overlay->getChildByID("vibecode-snow-layer"_spr)) {
             auto snow = SnowOverlayLayer::create();
             snow->setID("vibecode-snow-layer"_spr);
-            scene->addChild(snow, 99999);
+            overlay->addChild(snow, 99999);
         }
+
+        return true;
     }
 };
