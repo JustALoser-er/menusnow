@@ -119,11 +119,8 @@ protected:
                         CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
                         if (!hasClip || clipRect.containsPoint(mid)) {
                             float ratio = w / h;
-                            // Крупные кнопки в виде креста (Play, Garage, Editor в главном меню)
                             if (ratio >= 0.85f && ratio <= 1.15f && w > 82.0f && !isSquareCheckbox(btn)) {
-                                // Центральная высокая перекладина креста
                                 m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.30f, r.getMinY(), w * 0.40f, h * 0.96f), false, CCPointZero, 0.0f});
-                                // Боковые ступеньки (голубые блоки ниже верхушки)
                                 m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.12f, r.getMinY(), w * 0.76f, h * 0.80f), false, CCPointZero, 0.0f});
                             } else {
                                 ButtonCollider col{r};
@@ -139,14 +136,12 @@ protected:
                 }
             } else if (auto lbl = typeinfo_cast<CCLabelBMFont*>(node)) {
                 CCRect r = getWorldRect(lbl);
-                // Берём только крупные заголовки (высота >= 18px), игнорируя мелких авторов и песни!
                 if (r.size.height >= 18.0f && r.size.height < 65.0f) {
                     if (auto chars = lbl->getChildren()) {
                         for (unsigned int i = 0; i < chars->count(); ++i) {
                             auto chSpr = typeinfo_cast<CCSprite*>(chars->objectAtIndex(i));
                             if (!chSpr || !chSpr->isVisible()) continue;
                             CCRect cr = getWorldRect(chSpr);
-                            // Пропускаем пробелы и мелкие знаки препинания
                             if (cr.size.width > 3.0f && cr.size.height > 8.0f) {
                                 CCPoint mid = CCPoint(cr.getMidX(), cr.getMidY());
                                 if (!hasClip || clipRect.containsPoint(mid)) {
@@ -155,6 +150,36 @@ protected:
                                 }
                             }
                         }
+                    }
+                }
+            } else if (auto spr = typeinfo_cast<CCSprite*>(node)) {
+                auto win = CCDirector::sharedDirector()->getWinSize();
+                CCRect r = getWorldRect(spr);
+                if (r.size.width > win.width * 0.45f && r.size.width < win.width * 0.85f &&
+                    r.size.height > 25.0f && r.size.height < 85.0f &&
+                    r.getMidY() > win.height * 0.70f && std::abs(r.getMidX() - win.width * 0.5f) < 40.0f) {
+                    static const float letters[12][2] = {
+                        {0.008f, 0.062f}, // G
+                        {0.078f, 0.056f}, // E
+                        {0.142f, 0.064f}, // O
+                        {0.214f, 0.074f}, // M
+                        {0.296f, 0.056f}, // E
+                        {0.360f, 0.062f}, // T
+                        {0.430f, 0.064f}, // R
+                        {0.502f, 0.064f}, // Y
+                        {0.662f, 0.066f}, // D
+                        {0.736f, 0.066f}, // A
+                        {0.810f, 0.064f}, // S
+                        {0.882f, 0.066f}  // H
+                    };
+                    for (const auto& l : letters) {
+                        CCRect letterBox(
+                            r.getMinX() + r.size.width * l[0],
+                            r.getMinY(),
+                            r.size.width * l[1],
+                            r.size.height * 0.92f
+                        );
+                        m_colliders.push_back(ButtonCollider{letterBox, false, CCPointZero, 0.0f});
                     }
                 }
             }
