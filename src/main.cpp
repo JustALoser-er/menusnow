@@ -109,6 +109,7 @@ protected:
             clipRect = CCRect(r.getMinX() + 8.0f, r.getMinY() + 12.0f, r.size.width - 16.0f, r.size.height - 32.0f);
             hasClip = true;
         }
+
         if (!isGameNode) {
             if (auto btn = typeinfo_cast<CCMenuItem*>(node)) {
                 if (btn->isEnabled() && !typeinfo_cast<CCMenuItemLabel*>(btn)) {
@@ -117,29 +118,47 @@ protected:
                     if (w > 12.0f && h > 12.0f && w < 250.0f && h < 250.0f) {
                         CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
                         if (!hasClip || clipRect.containsPoint(mid)) {
-                            ButtonCollider col{r};
-                            if (w / h >= 0.85f && w / h <= 1.15f && !isSquareCheckbox(btn)) {
-                                col.isCircle = true;
-                                col.center = mid;
-                                col.radius = std::min(w, h) * 0.45f;
+                            float ratio = w / h;
+                            // Крупные кнопки в виде креста (Play, Garage, Editor в главном меню)
+                            if (ratio >= 0.85f && ratio <= 1.15f && w > 82.0f && !isSquareCheckbox(btn)) {
+                                // Центральная высокая перекладина креста
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.30f, r.getMinY(), w * 0.40f, h * 0.96f), false, CCPointZero, 0.0f});
+                                // Боковые ступеньки (голубые блоки ниже верхушки)
+                                m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.12f, r.getMinY(), w * 0.76f, h * 0.80f), false, CCPointZero, 0.0f});
+                            } else {
+                                ButtonCollider col{r};
+                                if (ratio >= 0.85f && ratio <= 1.15f && !isSquareCheckbox(btn)) {
+                                    col.isCircle = true;
+                                    col.center = mid;
+                                    col.radius = std::min(w, h) * 0.46f;
+                                }
+                                m_colliders.push_back(col);
                             }
-                            m_colliders.push_back(col);
                         }
                     }
                 }
             } else if (auto lbl = typeinfo_cast<CCLabelBMFont*>(node)) {
                 CCRect r = getWorldRect(lbl);
-                if (r.size.width > 35.0f && r.size.height >= 14.0f && r.size.height < 60.0f) {
-                    CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
-                    if (!hasClip || clipRect.containsPoint(mid)) {
-                        float topTrim = r.size.height * 0.22f;
-                        CCRect textBox(r.getMinX() + 2.0f, r.getMinY(), r.size.width - 4.0f, r.size.height - topTrim);
-                        m_colliders.push_back(ButtonCollider{textBox, false, CCPointZero, 0.0f});
+                // Берём только крупные заголовки (высота >= 18px), игнорируя мелких авторов и песни!
+                if (r.size.height >= 18.0f && r.size.height < 65.0f) {
+                    if (auto chars = lbl->getChildren()) {
+                        for (unsigned int i = 0; i < chars->count(); ++i) {
+                            auto chSpr = typeinfo_cast<CCSprite*>(chars->objectAtIndex(i));
+                            if (!chSpr || !chSpr->isVisible()) continue;
+                            CCRect cr = getWorldRect(chSpr);
+                            // Пропускаем пробелы и мелкие знаки препинания
+                            if (cr.size.width > 3.0f && cr.size.height > 8.0f) {
+                                CCPoint mid = CCPoint(cr.getMidX(), cr.getMidY());
+                                if (!hasClip || clipRect.containsPoint(mid)) {
+                                    CCRect charBox(cr.getMinX(), cr.getMinY(), cr.size.width, cr.size.height * 0.92f);
+                                    m_colliders.push_back(ButtonCollider{charBox, false, CCPointZero, 0.0f});
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-
         if (auto ch = node->getChildren()) {
             for (unsigned int i = 0; i < ch->count(); ++i) {
                 auto c = static_cast<CCNode*>(ch->objectAtIndex(i));
@@ -199,9 +218,9 @@ protected:
                             break;
                         }
                     } else if (!col.isCircle) {
-                        float top = col.box.getMaxY() - 1.5f;
-                        if (f.pos.x >= col.box.getMinX() + 2.0f && f.pos.x <= col.box.getMaxX() - 2.0f && prevY >= top && f.pos.y <= top) {
-                            f.pos.y = top + r * 0.4f;
+                        float top = col.box.getMaxY() - 1.0f;
+                        if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && prevY >= top && f.pos.y <= top) {
+                            f.pos.y = top + r * 0.35f;
                             f.landed = true;
                             f.lifeTimer = randF(2.0f, 4.5f);
                             break;
@@ -228,8 +247,8 @@ protected:
                             }
                         }
                     } else {
-                        float top = col.box.getMaxY() - 1.5f;
-                        if (f.pos.x >= col.box.getMinX() + 2.0f && f.pos.x <= col.box.getMaxX() - 2.0f && std::abs(f.pos.y - (top + r * 0.4f)) < 4.5f) {
+                        float top = col.box.getMaxY() - 1.0f;
+                        if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && std::abs(f.pos.y - (top + r * 0.35f)) < 4.5f) {
                             f.pos.x += f.vel.x * 0.25f * dt;
                             ok = true;
                             break;
