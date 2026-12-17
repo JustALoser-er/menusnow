@@ -6,22 +6,22 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "vibecode.menu-snow-physics",
+	"id": "code.menu-snow-physics",
 	"name": "Menu Snow Physics",
-	"version": "v1.1.0",
-	"developer": "VibeCoder",
-	"description": "Снег во всех меню и на паузе с физикой кнопок и настройками.",
+	"version": "v1.1.1",
+	"developer": "vs_self",
+	"description": "Snow in all menus and pause screen with button collision physics.",
 	"settings": {
 		"enabled": {
 			"type": "bool",
-			"name": "Включить снег",
-			"description": "Включает или отключает снегопад во всех меню.",
+			"name": "Enable Snow",
+			"description": "Enables or disables snowfall in menus.",
 			"default": true
 		},
 		"flake-count": {
 			"type": "int",
-			"name": "Количество снежинок",
-			"description": "Сколько снежинок одновременно находится на экране (меньше = выше FPS на телефоне).",
+			"name": "Snowflake Count",
+			"description": "Amount of snowflakes on screen (lower = better FPS).",
 			"default": 120,
 			"min": 10,
 			"max": 500,
@@ -32,8 +32,8 @@
 		},
 		"fall-speed": {
 			"type": "float",
-			"name": "Скорость падения",
-			"description": "Множитель скорости падения снежинок.",
+			"name": "Fall Speed",
+			"description": "Multiplier for snowflake falling speed.",
 			"default": 1.0,
 			"min": 0.2,
 			"max": 3.0,
@@ -43,8 +43,8 @@
 		},
 		"flake-size": {
 			"type": "float",
-			"name": "Размер снежинок",
-			"description": "Множитель радиуса снежинок.",
+			"name": "Snowflake Size",
+			"description": "Multiplier for snowflake radius.",
 			"default": 1.0,
 			"min": 0.5,
 			"max": 2.5,
