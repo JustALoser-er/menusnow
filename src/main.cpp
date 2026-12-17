@@ -45,15 +45,23 @@ protected:
     std::vector<ButtonCollider> m_colliders;
     std::mt19937 m_rng;
     float m_scanTimer = 0.0f;
+    float m_tiltX = 0.0f;
 
     bool init() override {
         if (!CCLayer::init()) return false;
         this->setTouchEnabled(false);
         this->setKeypadEnabled(false);
+        this->setAccelerometerEnabled(true);
         m_rng.seed(std::random_device{}());
         syncFlakeCount(static_cast<int>(Mod::get()->getSettingValue<int64_t>("flake-count")), true);
         this->scheduleUpdate();
         return true;
+    }
+
+    void didAccelerate(CCAcceleration* pAccelerationValue) override {
+        if (!pAccelerationValue) return;
+        float rawTilt = static_cast<float>(pAccelerationValue->x);
+        m_tiltX = m_tiltX * 0.85f + std::clamp(rawTilt, -1.0f, 1.0f) * 0.15f;
     }
 
     float randF(float a, float b) { return std::uniform_real_distribution<float>(a, b)(m_rng); }
@@ -85,8 +93,16 @@ protected:
         }
     }
 
-    bool isSquareCheckbox(CCMenuItem* btn) {
-        return btn->getParent() && btn->getParent()->getParent() && typeinfo_cast<LevelCell*>(btn->getParent()->getParent());
+    bool isSquareButton(CCMenuItem* btn, bool isMainMenu) {
+        if (btn->getParent() && btn->getParent()->getParent() && typeinfo_cast<LevelCell*>(btn->getParent()->getParent())) {
+            return true;
+        }
+        if (!isMainMenu) {
+            CCSize s = btn->getContentSize();
+            float w = s.width * std::abs(btn->getScaleX());
+            if (w > 65.0f) return true;
+        }
+        return false;
     }
 
     bool containsTextLabel(CCNode* node) {
@@ -108,8 +124,7 @@ protected:
         float minY = std::min(bl.y, tr.y), maxY = std::max(bl.y, tr.y);
         return CCRect(minX, minY, maxX - minX, maxY - minY);
     }
-
-    void scanScene(CCNode* node, bool& inGame, bool& isPaused, CCRect clipRect, bool hasClip) {
+    void scanScene(CCNode* node, bool& inGame, bool& isPaused, bool isMainMenu, CCRect clipRect, bool hasClip) {
         if (!node || !node->isVisible() || node == this) return;
         bool isGameNode = (typeinfo_cast<PlayLayer*>(node) || typeinfo_cast<LevelEditorLayer*>(node));
         if (isGameNode) inGame = true;
@@ -130,15 +145,17 @@ protected:
                         CCPoint mid = CCPoint(r.getMidX(), r.getMidY());
                         if (!hasClip || clipRect.containsPoint(mid)) {
                             float ratio = w / h;
-                            if (ratio >= 0.85f && ratio <= 1.15f && w > 105.0f && !isSquareCheckbox(btn)) {
+                            bool square = isSquareButton(btn, isMainMenu);
+                            if (isMainMenu && ratio >= 0.85f && ratio <= 1.15f && w > 105.0f) {
                                 m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.34f, r.getMinY(), w * 0.32f, h * 0.96f), false, CCPointZero, 0.0f});
                                 m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.14f, r.getMinY(), w * 0.72f, h * 0.83f), false, CCPointZero, 0.0f});
-                            } else if (ratio >= 0.85f && ratio <= 1.15f && w > 75.0f && !isSquareCheckbox(btn)) {
+                            } else if (isMainMenu && ratio >= 0.85f && ratio <= 1.15f && w > 75.0f) {
                                 m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.35f, r.getMinY(), w * 0.30f, h * 0.86f), false, CCPointZero, 0.0f});
                                 m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + w * 0.18f, r.getMinY(), w * 0.64f, h * 0.73f), false, CCPointZero, 0.0f});
                             } else {
-                                ButtonCollider col{r};
-                                if (ratio >= 0.85f && ratio <= 1.15f && !isSquareCheckbox(btn)) {
+                                CCRect finalBox = square ? CCRect(r.getMinX() + 3.0f, r.getMinY() + 3.0f, w - 6.0f, h - 6.0f) : r;
+                                ButtonCollider col{finalBox};
+                                if (!square && ratio >= 0.85f && ratio <= 1.15f) {
                                     col.isCircle = true;
                                     col.center = mid;
                                     col.radius = std::min(w, h) * 0.45f;
@@ -167,47 +184,34 @@ protected:
                         }
                     }
                 }
-            } else if (auto spr = typeinfo_cast<CCSprite*>(node)) {
-                auto win = CCDirector::sharedDirector()->getWinSize();
-                CCRect r = getWorldRect(spr);
-                if (r.size.width > win.width * 0.45f && r.size.width < win.width * 0.85f &&
-                    r.size.height > 25.0f && r.size.height < 85.0f &&
-                    r.getMidY() > win.height * 0.70f && std::abs(r.getMidX() - win.width * 0.5f) < 40.0f) {
-                    static const float letters[12][2] = {
-                        {0.006f, 0.058f}, // G
-                        {0.072f, 0.052f}, // E
-                        {0.132f, 0.060f}, // O
-                        {0.200f, 0.070f}, // M
-                        {0.278f, 0.052f}, // E
-                        {0.338f, 0.058f}, // T
-                        {0.404f, 0.060f}, // R
-                        {0.472f, 0.060f}, // Y
-                        {0.695f, 0.064f}, // D
-                        {0.768f, 0.064f}, // A
-                        {0.842f, 0.062f}, // S
-                        {0.912f, 0.066f}  // H
-                    };
-                    for (const auto& l : letters) {
-                        CCRect letterBox(
-                            r.getMinX() + r.size.width * l[0],
-                            r.getMinY(),
-                            r.size.width * l[1],
-                            r.size.height * 0.88f
-                        );
-                        m_colliders.push_back(ButtonCollider{letterBox, false, CCPointZero, 0.0f});
+            } else if (isMainMenu) {
+                if (auto spr = typeinfo_cast<CCSprite*>(node)) {
+                    auto win = CCDirector::sharedDirector()->getWinSize();
+                    CCRect r = getWorldRect(spr);
+                    if (r.size.width > win.width * 0.45f && r.size.width < win.width * 0.85f &&
+                        r.size.height > 25.0f && r.size.height < 85.0f &&
+                        r.getMidY() > win.height * 0.70f && std::abs(r.getMidX() - win.width * 0.5f) < 40.0f) {
+                        static const float letters[12][2] = {
+                            {0.006f, 0.058f}, {0.072f, 0.052f}, {0.132f, 0.060f}, {0.200f, 0.070f},
+                            {0.278f, 0.052f}, {0.338f, 0.058f}, {0.404f, 0.060f}, {0.472f, 0.060f},
+                            {0.695f, 0.064f}, {0.768f, 0.064f}, {0.842f, 0.062f}, {0.912f, 0.066f}
+                        };
+                        for (const auto& l : letters) {
+                            m_colliders.push_back(ButtonCollider{CCRect(r.getMinX() + r.size.width * l[0], r.getMinY(), r.size.width * l[1], r.size.height * 0.88f), false, CCPointZero, 0.0f});
+                        }
                     }
                 }
             }
         }
+
         if (auto ch = node->getChildren()) {
             for (unsigned int i = 0; i < ch->count(); ++i) {
                 auto c = static_cast<CCNode*>(ch->objectAtIndex(i));
                 if (isGameNode && !typeinfo_cast<PauseLayer*>(c) && !typeinfo_cast<EditorPauseLayer*>(c)) continue;
-                scanScene(c, inGame, isPaused, clipRect, hasClip);
+                scanScene(c, inGame, isPaused, isMainMenu, clipRect, hasClip);
             }
         }
     }
-
     void update(float dt) override {
         if (dt > 0.1f) dt = 0.1f;
         auto scene = this->getParent();
@@ -223,7 +227,8 @@ protected:
             lastInGame = false;
             lastPaused = false;
             m_colliders.clear();
-            scanScene(scene, lastInGame, lastPaused, CCRectZero, false);
+            bool isMainMenu = (scene->getChildByType<MenuLayer>(0) != nullptr);
+            scanScene(scene, lastInGame, lastPaused, isMainMenu, CCRectZero, false);
         }
 
         if (lastInGame && !lastPaused) {
@@ -236,6 +241,7 @@ protected:
         float speed = static_cast<float>(mod->getSettingValue<double>("fall-speed"));
         float sizeM = static_cast<float>(mod->getSettingValue<double>("flake-size"));
         auto win = CCDirector::sharedDirector()->getWinSize();
+        float gravityWindX = m_tiltX * 140.0f;
 
         for (auto& f : m_flakes) {
             if (!f.sprite) continue;
@@ -244,7 +250,7 @@ protected:
             if (!f.landed) {
                 f.phase += dt * 2.5f * speed;
                 float prevY = f.pos.y;
-                f.pos.x += (f.vel.x + std::sin(f.phase) * 16.0f) * dt * speed;
+                f.pos.x += (f.vel.x + gravityWindX + std::sin(f.phase) * 16.0f) * dt * speed;
                 f.pos.y += f.vel.y * dt * speed;
 
                 for (const auto& col : m_colliders) {
@@ -277,7 +283,8 @@ protected:
                             float ey = col.center.y + std::sqrt(std::max(0.0f, tr * tr - dx * dx));
                             if (std::abs(f.pos.y - ey) < 5.0f) {
                                 float dir = (dx >= 0.0f) ? 1.0f : -1.0f;
-                                f.pos.x += dir * (6.0f + (std::abs(dx) / std::max(1.0f, col.radius)) * 18.0f) * dt;
+                                float slopeSpeed = (6.0f + (std::abs(dx) / std::max(1.0f, col.radius)) * 18.0f);
+                                f.pos.x += (dir * slopeSpeed + gravityWindX * 0.4f) * dt;
                                 float ndx = f.pos.x - col.center.x;
                                 if (std::abs(ndx) <= col.radius * 0.85f) {
                                     f.pos.y = col.center.y + std::sqrt(std::max(0.0f, tr * tr - ndx * ndx));
@@ -289,7 +296,7 @@ protected:
                     } else {
                         float top = col.box.getMaxY();
                         if (f.pos.x >= col.box.getMinX() && f.pos.x <= col.box.getMaxX() && std::abs(f.pos.y - (top + r * 0.45f)) < 4.5f) {
-                            f.pos.x += f.vel.x * 0.25f * dt;
+                            f.pos.x += (f.vel.x * 0.25f + gravityWindX * 0.45f) * dt;
                             ok = true;
                             break;
                         }
